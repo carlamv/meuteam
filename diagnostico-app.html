@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diagnóstico IA · Time de Design</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #0f0e0c; --paper: #f5f2ec; --accent: #d4522a; --green: #1a3a2a;
+    --muted: #8a8680; --border: #d8d4cc; --card: #ffffff; --light: #f0ece4;
+  }
+  body { background: var(--paper); color: var(--ink); font-family: 'DM Sans', sans-serif; font-weight: 300; min-height: 100vh; }
+
+  /* NAV */
+  .nav { background: var(--green); display: flex; gap: 0; }
+  .nav-btn { flex: 1; padding: 14px; border: none; background: transparent; color: rgba(232,240,234,0.5); font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; transition: all 0.2s; }
+  .nav-btn.active { color: #e8f0ea; border-bottom: 2px solid #a8d4a8; }
+  .nav-btn:hover { color: rgba(232,240,234,0.8); }
+
+  /* VIEWS */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* HEADER */
+  .header { background: var(--green); color: #e8f0ea; padding: 48px 40px 44px; }
+  .header-label { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(232,240,234,0.45); margin-bottom: 16px; }
+  .header h1 { font-family: 'DM Serif Display', serif; font-size: clamp(28px, 4vw, 44px); line-height: 1.1; font-weight: 400; margin-bottom: 14px; }
+  .header h1 em { font-style: italic; color: #a8d4a8; }
+  .header p { font-size: 14px; color: rgba(232,240,234,0.6); max-width: 400px; line-height: 1.6; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; margin-top: 20px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); border-radius: 100px; padding: 5px 14px; font-family: 'DM Mono', monospace; font-size: 11px; color: rgba(232,240,234,0.6); }
+
+  /* FORM */
+  .container { max-width: 640px; margin: 0 auto; padding: 40px 24px 72px; }
+  .section-label { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-bottom: 20px; margin-top: 40px; display: flex; align-items: center; gap: 12px; }
+  .section-label:first-child { margin-top: 0; }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .q { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 24px 28px; margin-bottom: 14px; transition: border-color 0.2s; }
+  .q:focus-within { border-color: var(--green); }
+  .q-num { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--accent); letter-spacing: 0.12em; margin-bottom: 8px; }
+  .q-text { font-size: 15px; font-weight: 500; line-height: 1.45; margin-bottom: 4px; }
+  .q-sub { font-size: 12px; color: var(--muted); margin-bottom: 18px; line-height: 1.5; }
+
+  /* Radio list */
+  .radio-list { display: flex; flex-direction: column; gap: 8px; }
+  .radio-list input[type="radio"] { display: none; }
+  .radio-list label { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border: 1.5px solid var(--border); border-radius: 8px; cursor: pointer; font-size: 13.5px; transition: all 0.15s; }
+  .radio-list label:hover { border-color: var(--green); }
+  .radio-list input[type="radio"]:checked + label { border-color: var(--green); background: rgba(26,58,42,0.04); }
+  .dot { width: 16px; height: 16px; border: 2px solid var(--border); border-radius: 50%; flex-shrink: 0; transition: all 0.15s; }
+  .radio-list input[type="radio"]:checked + label .dot { border-color: var(--green); background: var(--green); box-shadow: inset 0 0 0 3px white; }
+
+  /* Checkbox */
+  .check-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .check-grid input[type="checkbox"] { display: none; }
+  .check-grid label { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border: 1.5px solid var(--border); border-radius: 8px; cursor: pointer; font-size: 13px; transition: all 0.15s; line-height: 1.3; }
+  .check-grid label:hover { border-color: var(--green); }
+  .check-grid input:checked + label { border-color: var(--accent); background: rgba(212,82,42,0.04); }
+  .cbox { width: 15px; height: 15px; border: 2px solid var(--border); border-radius: 3px; flex-shrink: 0; transition: all 0.15s; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; color: white; }
+  .check-grid input:checked + label .cbox { background: var(--accent); border-color: var(--accent); }
+  .check-grid input:checked + label .cbox::after { content: '✓'; }
+
+  /* Scale */
+  .scale-wrap { display: flex; flex-direction: column; gap: 8px; }
+  .scale { display: flex; gap: 8px; }
+  .scale input[type="radio"] { display: none; }
+  .scale label { width: 46px; height: 46px; border: 1.5px solid var(--border); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-family: 'DM Mono', monospace; font-size: 14px; cursor: pointer; transition: all 0.15s; color: var(--muted); flex-shrink: 0; }
+  .scale input[type="radio"]:checked + label { background: var(--green); border-color: var(--green); color: white; }
+  .scale label:hover { border-color: var(--green); color: var(--ink); }
+  .scale-ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+  /* Textarea */
+  textarea { width: 100%; border: 1.5px solid var(--border); border-radius: 8px; padding: 12px 16px; font-family: 'DM Sans', sans-serif; font-size: 13.5px; color: var(--ink); resize: vertical; min-height: 80px; background: transparent; line-height: 1.6; transition: border-color 0.15s; }
+  textarea:focus { outline: none; border-color: var(--green); }
+  textarea::placeholder { color: var(--muted); }
+
+  /* Submit */
+  .submit-area { text-align: center; padding-top: 12px; }
+  .btn { background: var(--accent); color: white; border: none; border-radius: 10px; padding: 15px 44px; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s; }
+  .btn:hover { background: #b8431f; transform: translateY(-1px); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .note { font-size: 11px; color: var(--muted); margin-top: 10px; font-family: 'DM Mono', monospace; }
+
+  /* Success */
+  .success-msg { text-align: center; padding: 64px 32px; display: none; }
+  .success-msg.show { display: block; }
+  .success-icon { font-size: 40px; margin-bottom: 16px; }
+  .success-msg h2 { font-family: 'DM Serif Display', serif; font-size: 26px; font-weight: 400; margin-bottom: 10px; }
+  .success-msg p { color: var(--muted); font-size: 14px; }
+
+  /* PAINEL */
+  .painel-header { background: var(--green); color: #e8f0ea; padding: 36px 40px 32px; }
+  .painel-header h2 { font-family: 'DM Serif Display', serif; font-size: 28px; font-weight: 400; margin-bottom: 6px; }
+  .painel-header p { font-size: 13px; color: rgba(232,240,234,0.55); }
+
+  .painel-body { max-width: 800px; margin: 0 auto; padding: 32px 24px 64px; }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 32px; }
+  .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; }
+  .stat-label { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .stat-value { font-size: 28px; font-weight: 500; color: var(--ink); font-family: 'DM Serif Display', serif; }
+  .stat-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  .chart-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 24px 28px; margin-bottom: 16px; }
+  .chart-title { font-size: 13px; font-weight: 500; margin-bottom: 18px; }
+  .bar-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .bar-label { font-size: 12px; color: var(--muted); width: 160px; flex-shrink: 0; line-height: 1.3; }
+  .bar-track { flex: 1; background: var(--light); border-radius: 100px; height: 8px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 100px; background: var(--green); transition: width 0.6s ease; }
+  .bar-fill.orange { background: var(--accent); }
+  .bar-count { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); width: 24px; text-align: right; }
+
+  .open-list { list-style: none; }
+  .open-list li { padding: 12px 16px; border-left: 3px solid var(--border); margin-bottom: 8px; font-size: 13px; color: var(--ink); line-height: 1.5; background: var(--light); border-radius: 0 8px 8px 0; }
+  .open-list li.highlight { border-left-color: var(--accent); }
+
+  .insight-box { background: rgba(26,58,42,0.06); border: 1px solid rgba(26,58,42,0.15); border-radius: 12px; padding: 20px 24px; margin-bottom: 20px; }
+  .insight-box .insight-label { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--green); margin-bottom: 10px; }
+  .insight-box p { font-size: 13.5px; color: var(--ink); line-height: 1.6; }
+
+  .btn-outline { background: transparent; color: var(--green); border: 1.5px solid var(--green); border-radius: 8px; padding: 10px 20px; font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; transition: all 0.2s; margin-right: 8px; }
+  .btn-outline:hover { background: var(--green); color: white; }
+  .btn-danger { background: transparent; color: #b8431f; border: 1.5px solid #b8431f; border-radius: 8px; padding: 10px 20px; font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; transition: all 0.2s; }
+  .btn-danger:hover { background: #b8431f; color: white; }
+
+  .empty-state { text-align: center; padding: 64px 32px; color: var(--muted); }
+  .empty-state h3 { font-family: 'DM Serif Display', serif; font-size: 22px; font-weight: 400; margin-bottom: 8px; color: var(--ink); }
+  .empty-state p { font-size: 13px; line-height: 1.6; }
+
+  .loading { text-align: center; padding: 32px; color: var(--muted); font-family: 'DM Mono', monospace; font-size: 12px; }
+
+  .ai-section { margin-top: 28px; }
+  .ai-output { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 24px 28px; font-size: 13.5px; line-height: 1.7; color: var(--ink); white-space: pre-wrap; }
+  .ai-output.loading-ai { color: var(--muted); font-style: italic; }
+
+  .section-title { font-size: 13px; font-weight: 500; color: var(--muted); font-family: 'DM Mono', monospace; letter-spacing: 0.12em; text-transform: uppercase; margin: 28px 0 14px; }
+
+  @media (max-width: 560px) {
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .check-grid { grid-template-columns: 1fr; }
+    .bar-label { width: 120px; font-size: 11px; }
+    .header { padding: 36px 20px 32px; }
+    .painel-header { padding: 28px 20px; }
+    .container, .painel-body { padding-left: 16px; padding-right: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <button class="nav-btn active" onclick="showView('form-view')">Formulário</button>
+  <button class="nav-btn" onclick="showView('painel-view')">Painel · <span id="count-badge">0</span> respostas</button>
+</div>
+
+<!-- FORMULÁRIO -->
+<div id="form-view" class="view active">
+  <div class="header">
+    <div class="header-label">Time de Product Design · Diagnóstico</div>
+    <h1>Como você usa<br><em>IA</em> no trabalho?</h1>
+    <p>Respostas anônimas. Vai alimentar nossa próxima sessão de desenvolvimento.</p>
+    <div class="badge">menos de 5 minutos</div>
+  </div>
+
+  <div class="container">
+    <form id="diag-form">
+
+      <div class="section-label">Frequência de uso</div>
+
+      <div class="q">
+        <div class="q-num">01</div>
+        <div class="q-text">Com que frequência você usa ferramentas de IA no trabalho?</div>
+        <div class="q-sub">ChatGPT, Claude, Copilot, Midjourney, qualquer uma.</div>
+        <div class="radio-list">
+          <input type="radio" name="freq" id="f1" value="Nunca ou quase nunca">
+          <label for="f1"><div class="dot"></div>Nunca ou quase nunca</label>
+          <input type="radio" name="freq" id="f2" value="Algumas vezes por mês">
+          <label for="f2"><div class="dot"></div>Algumas vezes por mês</label>
+          <input type="radio" name="freq" id="f3" value="Algumas vezes por semana">
+          <label for="f3"><div class="dot"></div>Algumas vezes por semana</label>
+          <input type="radio" name="freq" id="f4" value="Todo dia, faz parte da rotina">
+          <label for="f4"><div class="dot"></div>Todo dia, faz parte da rotina</label>
+        </div>
+      </div>
+
+      <div class="q">
+        <div class="q-num">02</div>
+        <div class="q-text">Em quais momentos você já usa IA com mais frequência?</div>
+        <div class="q-sub">Pode marcar mais de uma.</div>
+        <div class="check-grid">
+          <input type="checkbox" id="m1" name="momentos" value="Escrita e textos">
+          <label for="m1"><div class="cbox"></div>Escrita e textos</label>
+          <input type="checkbox" id="m2" name="momentos" value="Pesquisa e síntese">
+          <label for="m2"><div class="cbox"></div>Pesquisa e síntese</label>
+          <input type="checkbox" id="m3" name="momentos" value="Ideação e brainstorm">
+          <label for="m3"><div class="cbox"></div>Ideação e brainstorm</label>
+          <input type="checkbox" id="m4" name="momentos" value="Código e prototipagem">
+          <label for="m4"><div class="cbox"></div>Código e prototipagem</label>
+          <input type="checkbox" id="m5" name="momentos" value="Geração de imagens">
+          <label for="m5"><div class="cbox"></div>Geração de imagens</label>
+          <input type="checkbox" id="m6" name="momentos" value="Ainda não uso nenhum">
+          <label for="m6"><div class="cbox"></div>Ainda não uso nenhum</label>
+        </div>
+      </div>
+
+      <div class="section-label">Impacto percebido</div>
+
+      <div class="q">
+        <div class="q-num">03</div>
+        <div class="q-text">O quanto a IA já mudou sua forma de trabalhar?</div>
+        <div class="q-sub">1 = não mudou nada · 5 = mudou bastante</div>
+        <div class="scale-wrap">
+          <div class="scale">
+            <input type="radio" name="impacto" id="i1" value="1"><label for="i1">1</label>
+            <input type="radio" name="impacto" id="i2" value="2"><label for="i2">2</label>
+            <input type="radio" name="impacto" id="i3" value="3"><label for="i3">3</label>
+            <input type="radio" name="impacto" id="i4" value="4"><label for="i4">4</label>
+            <input type="radio" name="impacto" id="i5" value="5"><label for="i5">5</label>
+          </div>
+          <div class="scale-ends"><span>Não mudou nada</span><span>Mudou bastante</span></div>
+        </div>
+      </div>
+
+      <div class="q">
+        <div class="q-num">04</div>
+        <div class="q-text">Quando você pensa em IA no seu trabalho, o que predomina?</div>
+        <div class="radio-list">
+          <input type="radio" name="sentimento" id="s1" value="Otimismo — vejo mais oportunidade do que risco">
+          <label for="s1"><div class="dot"></div>Otimismo — vejo mais oportunidade do que risco</label>
+          <input type="radio" name="sentimento" id="s2" value="Neutro — ainda estou entendendo o que isso significa">
+          <label for="s2"><div class="dot"></div>Neutro — ainda estou entendendo o que isso significa</label>
+          <input type="radio" name="sentimento" id="s3" value="Apreensão — tenho mais dúvidas do que certezas">
+          <label for="s3"><div class="dot"></div>Apreensão — tenho mais dúvidas do que certezas</label>
+          <input type="radio" name="sentimento" id="s4" value="Os dois — animador e assustador ao mesmo tempo">
+          <label for="s4"><div class="dot"></div>Os dois — animador e assustador ao mesmo tempo</label>
+        </div>
+      </div>
+
+      <div class="q">
+        <div class="q-num">05</div>
+        <div class="q-text">O que você mais gostaria de aprender ou desenvolver em relação à IA?</div>
+        <div class="q-sub">Resposta livre — sem julgamento.</div>
+        <textarea name="livre" id="livre-input" placeholder="Ex: quero entender melhor como usar IA na pesquisa com usuários..."></textarea>
+      </div>
+
+      <div class="submit-area">
+        <button type="submit" class="btn" id="submit-btn">Enviar diagnóstico</button>
+        <p class="note">Respostas anônimas · Salvas automaticamente</p>
+      </div>
+    </form>
+
+    <div class="success-msg" id="success-msg">
+      <div class="success-icon">✦</div>
+      <h2>Obrigado pela honestidade.</h2>
+      <p>Suas respostas foram salvas e vão alimentar a sessão do time.</p>
+    </div>
+  </div>
+</div>
+
+<!-- PAINEL -->
+<div id="painel-view" class="view">
+  <div class="painel-header">
+    <h2>Painel de respostas</h2>
+    <p id="painel-subtitle">Carregando...</p>
+  </div>
+  <div class="painel-body" id="painel-body">
+    <div class="loading">Carregando respostas...</div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'diag_respostas_v1';
+
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.target.classList.add('active');
+  if (id === 'painel-view') renderPainel();
+}
+
+async function loadRespostas() {
+  try {
+    const r = await window.storage.get(STORAGE_KEY, true);
+    return r ? JSON.parse(r.value) : [];
+  } catch { return []; }
+}
+
+async function saveResposta(resp) {
+  const all = await loadRespostas();
+  all.push(resp);
+  await window.storage.set(STORAGE_KEY, JSON.stringify(all), true);
+  updateBadge(all.length);
+}
+
+async function updateBadge(n) {
+  if (n === undefined) { const all = await loadRespostas(); n = all.length; }
+  document.getElementById('count-badge').textContent = n;
+}
+
+document.getElementById('diag-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true; btn.textContent = 'Salvando...';
+
+  const freq = document.querySelector('input[name="freq"]:checked')?.value || '';
+  const momentos = [...document.querySelectorAll('input[name="momentos"]:checked')].map(x => x.value);
+  const impacto = document.querySelector('input[name="impacto"]:checked')?.value || '';
+  const sentimento = document.querySelector('input[name="sentimento"]:checked')?.value || '';
+  const livre = document.getElementById('livre-input').value.trim();
+
+  if (!freq || !impacto || !sentimento) {
+    alert('Por favor preencha as perguntas obrigatórias (01, 03 e 04).');
+    btn.disabled = false; btn.textContent = 'Enviar diagnóstico';
+    return;
+  }
+
+  await saveResposta({ freq, momentos, impacto: parseInt(impacto), sentimento, livre, ts: Date.now() });
+
+  document.getElementById('diag-form').style.display = 'none';
+  document.getElementById('success-msg').classList.add('show');
+});
+
+function countBy(arr, key) {
+  return arr.reduce((acc, r) => { acc[r[key]] = (acc[r[key]] || 0) + 1; return acc; }, {});
+}
+
+function bar(label, count, total, orange) {
+  const pct = total ? Math.round(count / total * 100) : 0;
+  return `<div class="bar-row">
+    <div class="bar-label">${label}</div>
+    <div class="bar-track"><div class="bar-fill${orange ? ' orange' : ''}" style="width:${pct}%"></div></div>
+    <div class="bar-count">${count}</div>
+  </div>`;
+}
+
+async function renderPainel() {
+  const respostas = await loadRespostas();
+  const n = respostas.length;
+  document.getElementById('painel-subtitle').textContent = `${n} resposta${n !== 1 ? 's' : ''} coletada${n !== 1 ? 's' : ''}`;
+  updateBadge(n);
+
+  const body = document.getElementById('painel-body');
+
+  if (n === 0) {
+    body.innerHTML = `<div class="empty-state"><h3>Nenhuma resposta ainda.</h3><p>Compartilhe o formulário com o time e as respostas aparecerão aqui em tempo real.</p></div>`;
+    return;
+  }
+
+  const avgImpacto = (respostas.reduce((s, r) => s + r.impacto, 0) / n).toFixed(1);
+  const freqCounts = countBy(respostas, 'freq');
+  const sentCounts = countBy(respostas, 'sentimento');
+  const momentosCounts = {};
+  respostas.forEach(r => r.momentos.forEach(m => { momentosCounts[m] = (momentosCounts[m] || 0) + 1; }));
+
+  const topFreq = Object.entries(freqCounts).sort((a,b) => b[1]-a[1])[0]?.[0] || '—';
+  const topSent = Object.entries(sentCounts).sort((a,b) => b[1]-a[1])[0]?.[0] || '—';
+
+  const livres = respostas.filter(r => r.livre).map(r => r.livre);
+
+  const freqOrder = ['Todo dia, faz parte da rotina','Algumas vezes por semana','Algumas vezes por mês','Nunca ou quase nunca'];
+  const sentOrder = ['Os dois — animador e assustador ao mesmo tempo','Otimismo — vejo mais oportunidade do que risco','Neutro — ainda estou entendendo o que isso significa','Apreensão — tenho mais dúvidas do que certezas'];
+  const momentosOrder = ['Escrita e textos','Pesquisa e síntese','Ideação e brainstorm','Código e prototipagem','Geração de imagens','Ainda não uso nenhum'];
+
+  body.innerHTML = `
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-label">Respostas</div><div class="stat-value">${n}</div><div class="stat-sub">do time</div></div>
+      <div class="stat-card"><div class="stat-label">Impacto médio</div><div class="stat-value">${avgImpacto}<span style="font-size:16px;color:var(--muted)">/5</span></div><div class="stat-sub">percebido</div></div>
+      <div class="stat-card"><div class="stat-label">Mais frequente</div><div class="stat-value" style="font-size:18px;line-height:1.2">${topFreq.split(' ').slice(0,2).join(' ')}</div><div class="stat-sub">frequência de uso</div></div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">Frequência de uso</div>
+      ${freqOrder.map(l => bar(l, freqCounts[l]||0, n)).join('')}
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">Momentos de uso</div>
+      ${momentosOrder.map(l => bar(l, momentosCounts[l]||0, n, true)).join('')}
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">Como o time se sente em relação à IA</div>
+      ${sentOrder.map(l => bar(l, sentCounts[l]||0, n)).join('')}
+    </div>
+
+    ${livres.length > 0 ? `
+    <div class="section-title">Respostas abertas — o que querem aprender</div>
+    <div class="chart-card">
+      <ul class="open-list">
+        ${livres.map((t,i) => `<li class="${i<2?'highlight':''}">${t}</li>`).join('')}
+      </ul>
+    </div>` : ''}
+
+    <div class="ai-section">
+      <div class="section-title">Análise gerada por IA</div>
+      <div style="margin-bottom:12px">
+        <button class="btn-outline" onclick="gerarInsight()">Gerar análise do time</button>
+        <button class="btn-danger" onclick="limparDados()">Limpar todas as respostas</button>
+      </div>
+      <div class="ai-output loading-ai" id="ai-output" style="display:none"></div>
+    </div>
+  `;
+}
+
+async function gerarInsight() {
+  const respostas = await loadRespostas();
+  const out = document.getElementById('ai-output');
+  out.style.display = 'block';
+  out.className = 'ai-output loading-ai';
+  out.textContent = 'Analisando respostas do time...';
+
+  const resumo = JSON.stringify(respostas.map(r => ({
+    freq: r.freq, momentos: r.momentos, impacto: r.impacto, sentimento: r.sentimento, livre: r.livre
+  })));
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{
+          role: 'user',
+          content: `Você é um especialista em desenvolvimento de times de Product Design.
+
+Abaixo estão as respostas de um diagnóstico sobre uso de IA no trabalho. Analise e escreva:
+
+1. **Padrão principal** — o que mais chama atenção nesse time
+2. **Ponto de tensão** — onde existe contradição ou oportunidade oculta
+3. **Recomendação para a sessão** — o que o líder deve explorar na dinâmica
+
+Seja direto, específico e útil. Escreva em português. Máximo 250 palavras.
+
+Respostas:
+${resumo}`
+        }]
+      })
+    });
+    const data = await res.json();
+    const txt = data.content?.find(b => b.type === 'text')?.text || 'Não foi possível gerar análise.';
+    out.className = 'ai-output';
+    out.textContent = txt;
+  } catch(err) {
+    out.textContent = 'Erro ao conectar com a API. Tente novamente.';
+  }
+}
+
+async function limparDados() {
+  if (!confirm('Tem certeza? Isso vai apagar todas as respostas permanentemente.')) return;
+  await window.storage.delete(STORAGE_KEY, true);
+  updateBadge(0);
+  renderPainel();
+}
+
+updateBadge();
+</script>
+</body>
+</html>
